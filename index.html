@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kencana Agri-Ops 360 — Dasbor Pemantauan Terpadu Kebun & Teknik</title>
+  <meta name="description" content="Dasbor pemantauan terpadu kebun & pabrik kelapa sawit: panen, restan, gudang, traksi, dan telemetri PKS waktu nyata.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌴</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { colors: { palm: '#1B4332', harvest: '#D97706' } } } };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen">
+
+  <!-- ============ SIDEBAR (desktop) ============ -->
+  <aside class="hidden lg:flex fixed inset-y-0 left-0 w-64 bg-palm text-white flex-col p-4 z-30">
+    <div class="flex items-center gap-3 px-2 py-3 mb-4">
+      <div class="w-11 h-11 rounded-xl bg-harvest flex items-center justify-center text-xl"><i class="fa-solid fa-seedling"></i></div>
+      <div>
+        <div class="font-extrabold leading-tight">Kencana<br>Agri-Ops 360</div>
+      </div>
+    </div>
+    <nav class="flex flex-col gap-1" id="side-nav" aria-label="Navigasi utama">
+      <button class="nav-btn active" data-view="overview"><i class="fa-solid fa-gauge-high"></i> Ringkasan Operasional</button>
+      <button class="nav-btn" data-view="estate"><i class="fa-solid fa-tractor"></i> MT Estate: Panen &amp; Gudang</button>
+      <button class="nav-btn" data-view="engineering"><i class="fa-solid fa-gears"></i> MT Teknik: Traksi &amp; PKS</button>
+      <button class="nav-btn" data-view="portal"><i class="fa-solid fa-pen-to-square"></i> Portal Input Lapangan</button>
+    </nav>
+    <div class="mt-auto text-xs text-emerald-200/80 px-2">
+      <p class="font-semibold text-white mb-1">Prototipe Portofolio</p>
+      <p>Pemantauan terpadu kebun dan teknik untuk MT Estate &amp; MT Teknik.</p>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <div class="lg:ml-64">
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-20">
+      <div class="px-4 lg:px-8 py-3 flex flex-wrap items-center gap-3 justify-between">
+        <div class="flex items-center gap-2 lg:hidden">
+          <div class="w-9 h-9 rounded-lg bg-palm text-white flex items-center justify-center"><i class="fa-solid fa-seedling"></i></div>
+          <span class="font-extrabold text-palm">Agri-Ops 360</span>
+        </div>
+        <div class="hidden lg:block">
+          <h1 id="page-title" class="text-lg font-extrabold text-palm">Ringkasan Operasional</h1>
+          <p class="text-xs text-slate-500">Kencana Agri-Ops 360: Dasbor Pemantauan Terpadu Kebun &amp; Teknik</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div class="text-right leading-tight">
+            <div id="clock" class="font-mono font-bold text-palm text-base">--:--:--</div>
+            <div id="clock-date" class="text-[11px] text-slate-500">WIB</div>
+          </div>
+          <span id="conn-badge" class="badge badge-slate" title="Status koneksi"><span class="pulse-dot"></span> MENGHUBUNGKAN…</span>
+          <button id="sim-toggle" class="btn btn-ghost btn-sm" aria-pressed="false">
+            <i class="fa-solid fa-satellite-dish"></i> <span>Simulasi Data Lapangan: NONAKTIF</span>
+          </button>
+        </div>
+      </div>
+      <!-- Mobile nav -->
+      <nav class="lg:hidden flex overflow-x-auto gap-1 px-3 pb-2 bg-palm pt-2" id="top-nav" aria-label="Navigasi utama mobile">
+        <button class="nav-btn active !w-auto" data-view="overview"><i class="fa-solid fa-gauge-high"></i> Ringkasan</button>
+        <button class="nav-btn !w-auto" data-view="estate"><i class="fa-solid fa-tractor"></i> Kebun</button>
+        <button class="nav-btn !w-auto" data-view="engineering"><i class="fa-solid fa-gears"></i> Teknik</button>
+        <button class="nav-btn !w-auto" data-view="portal"><i class="fa-solid fa-pen-to-square"></i> Input Lapangan</button>
+      </nav>
+      <!-- Alert ticker -->
+      <div class="bg-amber-50 border-t border-amber-200 flex items-center text-sm">
+        <div class="bg-harvest text-white font-bold px-3 py-1.5 text-xs flex items-center gap-2 shrink-0"><i class="fa-solid fa-bell blink"></i> PERINGATAN</div>
+        <div class="ticker-wrap flex-1 py-1.5"><div id="ticker" class="ticker-track text-amber-900 font-medium"></div></div>
+      </div>
+    </header>
+
+    <main class="px-4 lg:px-8 py-6 space-y-6">
+
+      <!-- =================== VIEW 1: OVERVIEW =================== -->
+      <section id="view-overview" class="view active">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <!-- KPI 1 -->
+          <div class="card p-5" id="kpi-harvest-card">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase"><span>Realisasi Panen Hari Ini</span><i class="fa-solid fa-wheat-awn text-harvest"></i></div>
+            <div class="mt-2 text-3xl font-extrabold text-palm"><span id="kpi-harvest">0</span> <span class="text-base font-semibold text-slate-500">Ton TBS</span></div>
+            <div class="text-xs text-slate-500 mt-1">Target harian: <b id="kpi-target">180</b> Ton • <b id="kpi-harvest-pct">0%</b></div>
+            <div class="bar mt-3"><span id="kpi-harvest-bar" class="fill bg-harvest" style="width:0%"></span></div>
+          </div>
+          <!-- KPI 2 -->
+          <div class="card p-5" id="kpi-restan-card">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase"><span>Potensi Restan Lapangan</span><i class="fa-solid fa-triangle-exclamation"></i></div>
+            <div class="mt-2 text-3xl font-extrabold" id="kpi-restan-wrap"><span id="kpi-restan">0</span> <span class="text-base font-semibold text-slate-500">Janjang</span></div>
+            <div class="text-xs text-slate-500 mt-1" id="kpi-restan-sub">Batas aman ≤ 50 janjang</div>
+            <div class="mt-3"><span id="kpi-restan-badge" class="badge badge-green">AMAN</span></div>
+          </div>
+          <!-- KPI 3 -->
+          <div class="card p-5">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase"><span>Kesiapan Unit Traksi</span><i class="fa-solid fa-truck-monster text-palm"></i></div>
+            <div class="mt-2 text-3xl font-extrabold text-palm"><span id="kpi-ready">0</span><span class="text-base font-semibold text-slate-500">%</span></div>
+            <div class="text-xs text-slate-500 mt-1" id="kpi-ready-sub">–</div>
+            <div class="bar mt-3"><span id="kpi-ready-bar" class="fill bg-palm" style="width:0%"></span></div>
+          </div>
+          <!-- KPI 4 -->
+          <div class="card p-5" id="kpi-oil-card">
+            <div class="flex items-center justify-between text-slate-500 text-xs font-bold uppercase"><span>Rata-rata Oil Losses Pressing</span><i class="fa-solid fa-droplet text-harvest"></i></div>
+            <div class="mt-2 text-3xl font-extrabold" id="kpi-oil-wrap"><span id="kpi-oil">0.00</span><span class="text-base font-semibold text-slate-500">%</span></div>
+            <div class="text-xs text-slate-500 mt-1">Standar ≤ 1,80% (10 sampel terakhir)</div>
+            <div class="mt-3"><span id="kpi-oil-badge" class="badge badge-green">DI BAWAH STANDAR</span></div>
+          </div>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2 mt-4">
+          <div class="card p-5">
+            <h2 class="card-title mb-1">Tren Produksi TBS &amp; Rotasi Panen per Afdeling</h2>
+            <p class="text-xs text-slate-500 mb-3">Tonase TBS 7 hari terakhir (Ton)</p>
+            <div class="relative h-64"><canvas id="chart-trend" aria-label="Grafik tren produksi"></canvas></div>
+            <div id="rotation-chips" class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs"></div>
+          </div>
+          <div class="card p-5">
+            <h2 class="card-title mb-1">Korelasi Tekanan Screw Press vs Oil Losses</h2>
+            <p class="text-xs text-slate-500 mb-3">Bar: tekanan (Bar) • Garis: oil losses (%) — waktu nyata</p>
+            <div class="relative h-64"><canvas id="chart-press-overview" aria-label="Grafik tekanan vs oil losses"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card p-5 mt-4">
+          <h2 class="card-title mb-3"><i class="fa-solid fa-clock-rotate-left mr-1"></i> Aktivitas Input Terbaru</h2>
+          <ul id="recent-activity" class="divide-y divide-slate-100 text-sm"></ul>
+        </div>
+      </section>
+
+      <!-- =================== VIEW 2: ESTATE =================== -->
+      <section id="view-estate" class="view">
+        <div class="card p-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h2 class="card-title">Pemantauan Panen &amp; Restan Harian</h2>
+              <p class="text-xs text-slate-500">Restan &gt; 24 jam otomatis ditandai prioritas.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <label for="filter-afd" class="text-xs font-bold text-slate-500">Afdeling</label>
+              <select id="filter-afd" class="field !w-auto !py-1.5 !text-sm">
+                <option value="">Semua</option><option>Afd. I</option><option>Afd. II</option><option>Afd. III</option><option>Afd. IV</option>
+              </select>
+            </div>
+          </div>
+          <div id="afd-summary" class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4"></div>
+          <div class="table-scroll max-h-[28rem] rounded-lg border border-slate-100">
+            <table class="tbl">
+              <thead><tr><th>Waktu</th><th>Afdeling</th><th>Blok</th><th>Mandor</th><th>Pemanen</th><th>Tonase (Kg)</th><th>Brondolan (Kg)</th><th>Restan (Jjg)</th><th>Status Angkut</th><th class="no-print">Aksi</th></tr></thead>
+              <tbody id="harvest-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card p-5 mt-4">
+          <h2 class="card-title">Stok Gudang Afdeling (Stok Opname Waktu Nyata)</h2>
+          <p class="text-xs text-slate-500 mb-4">Garis hitam = batas minimum aman.</p>
+          <div id="stock-cards" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"></div>
+          <h3 class="text-sm font-bold text-slate-600 mt-6 mb-2">Mutasi Gudang Terakhir</h3>
+          <div class="table-scroll rounded-lg border border-slate-100">
+            <table class="tbl"><thead><tr><th>Waktu</th><th>Item</th><th>Transaksi</th><th>Jumlah</th><th>Petugas</th></tr></thead><tbody id="stocklog-body"></tbody></table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================== VIEW 3: ENGINEERING =================== -->
+      <section id="view-engineering" class="view">
+        <div class="card p-5">
+          <h2 class="card-title">Pemantauan Unit Traksi &amp; Alat Berat</h2>
+          <p class="text-xs text-slate-500 mb-3">Estimasi servis dihitung dari sisa HM menuju jadwal servis (asumsi 8 HM/hari).</p>
+          <div class="table-scroll rounded-lg border border-slate-100">
+            <table class="tbl"><thead><tr><th>ID Unit</th><th>Nama Unit</th><th>Jam Operasi / HM</th><th>Kondisi</th><th>Servis Berikutnya</th><th>Estimasi</th></tr></thead><tbody id="fleet-body"></tbody></table>
+          </div>
+        </div>
+
+        <div class="card p-5 mt-4">
+          <h2 class="card-title"><i class="fa-solid fa-microchip mr-1"></i> Tangki Timbun CPO — Telemetri IoT (ESP32)</h2>
+          <p class="text-xs text-slate-500 mb-4">Suhu optimal viskositas: 50–60 °C. Di luar rentang → anomali.</p>
+          <div id="tank-cards" class="grid gap-4 md:grid-cols-2"></div>
+        </div>
+
+        <div class="grid gap-4 lg:grid-cols-2 mt-4">
+          <div class="card p-5">
+            <h2 class="card-title mb-1">Log Kontrol Stasiun Pressing</h2>
+            <p class="text-xs text-slate-500 mb-3">Tekanan (Bar), Oil Losses (%) &amp; Suhu Digester (°C)</p>
+            <div class="relative h-64"><canvas id="chart-press-eng" aria-label="Grafik kontrol pressing"></canvas></div>
+          </div>
+          <div class="card p-5">
+            <h2 class="card-title mb-3">Log Pressing Terbaru</h2>
+            <div class="table-scroll rounded-lg border border-slate-100 max-h-72">
+              <table class="tbl"><thead><tr><th>Waktu</th><th>Digester (°C)</th><th>Press (Bar)</th><th>Oil Losses (%)</th><th>Status</th></tr></thead><tbody id="press-body"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =================== VIEW 4: PORTAL =================== -->
+      <section id="view-portal" class="view">
+        <div class="card p-0 max-w-3xl mx-auto">
+          <div class="px-5 pt-5">
+            <h2 class="card-title text-lg">Portal Input Lapangan</h2>
+            <p class="text-xs text-slate-500">Data yang disimpan langsung muncul di dashboard semua pengguna.</p>
+          </div>
+          <div class="flex overflow-x-auto border-b border-slate-200 px-3 mt-3" role="tablist">
+            <button class="tab-btn active" data-tab="harvest" role="tab"><i class="fa-solid fa-wheat-awn mr-1"></i> Laporan Panen</button>
+            <button class="tab-btn" data-tab="stock" role="tab"><i class="fa-solid fa-boxes-stacked mr-1"></i> Mutasi Gudang</button>
+            <button class="tab-btn" data-tab="tech" role="tab"><i class="fa-solid fa-gears mr-1"></i> Log Teknis</button>
+          </div>
+
+          <!-- Tab: Harvest -->
+          <form id="form-harvest" class="tab-panel p-5 grid gap-4 sm:grid-cols-2" novalidate>
+            <div><label class="label" for="h-afd">Afdeling</label>
+              <select id="h-afd" class="field" required><option>Afd. I</option><option>Afd. II</option><option>Afd. III</option><option>Afd. IV</option></select></div>
+            <div><label class="label" for="h-blok">Blok</label><select id="h-blok" class="field" required></select></div>
+            <div><label class="label" for="h-mandor">Nama Mandor</label><input id="h-mandor" class="field" type="text" maxlength="40" required></div>
+            <div><label class="label" for="h-pemanen">Jumlah Pemanen (orang)</label><input id="h-pemanen" class="field" type="number" inputmode="numeric" min="1" max="60" value="16" required></div>
+            <div><label class="label" for="h-kg">Tonase TBS (Kg)</label><input id="h-kg" class="field" type="number" inputmode="numeric" min="1" max="60000" placeholder="mis. 12500" required></div>
+            <div><label class="label" for="h-brondol">Brondolan (Kg)</label><input id="h-brondol" class="field" type="number" inputmode="numeric" min="0" max="5000" value="0"></div>
+            <div><label class="label" for="h-restan">Restan (Janjang)</label><input id="h-restan" class="field" type="number" inputmode="numeric" min="0" max="5000" value="0" required></div>
+            <div><label class="label" for="h-status">Status Angkut</label>
+              <select id="h-status" class="field"><option>Terkirim ke PKS</option><option>Restan di TPH</option></select></div>
+            <div class="sm:col-span-2"><p class="form-error" id="err-harvest" role="alert"></p>
+              <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-paper-plane"></i> Kirim Laporan Panen</button></div>
+          </form>
+
+          <!-- Tab: Stock -->
+          <form id="form-stock" class="tab-panel p-5 grid gap-4 sm:grid-cols-2 hidden" novalidate>
+            <div><label class="label" for="s-item">Item</label><select id="s-item" class="field"></select></div>
+            <div><label class="label" for="s-type">Jenis Transaksi</label>
+              <select id="s-type" class="field"><option>Barang Masuk</option><option>Barang Keluar</option></select></div>
+            <div><label class="label" for="s-qty">Jumlah</label><input id="s-qty" class="field" type="number" inputmode="decimal" min="0.1" step="any" required></div>
+            <div><label class="label" for="s-by">Petugas (Kerani Gudang)</label><input id="s-by" class="field" type="text" maxlength="40" placeholder="Nama petugas" required></div>
+            <div class="sm:col-span-2"><p class="text-xs text-slate-500" id="s-hint"></p><p class="form-error" id="err-stock" role="alert"></p>
+              <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-right-left"></i> Simpan Mutasi</button></div>
+          </form>
+
+          <!-- Tab: Tech -->
+          <div id="form-tech-wrap" class="tab-panel p-5 hidden">
+            <div class="mb-4">
+              <label class="label" for="t-mode">Jenis Log</label>
+              <select id="t-mode" class="field">
+                <option value="press">Stasiun Pressing (Operator PKS)</option>
+                <option value="unit">Perbarui HM / Status Unit Traksi</option>
+                <option value="tank">Telemetri Tangki CPO</option>
+              </select>
+            </div>
+            <form id="form-press" class="grid gap-4 sm:grid-cols-2" novalidate>
+              <div><label class="label" for="p-pressure">Tekanan Screw Press (Bar)</label><input id="p-pressure" class="field" type="number" step="0.1" min="0" max="100" required></div>
+              <div><label class="label" for="p-temp">Suhu Digester (°C)</label><input id="p-temp" class="field" type="number" step="0.1" min="50" max="120" required></div>
+              <div><label class="label" for="p-oil">Sampel Oil Losses (%)</label><input id="p-oil" class="field" type="number" step="0.01" min="0" max="10" required></div>
+              <div class="sm:col-span-2"><p class="form-error" id="err-press" role="alert"></p>
+                <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-floppy-disk"></i> Simpan Log Pressing</button></div>
+            </form>
+            <form id="form-unit" class="grid gap-4 sm:grid-cols-2 hidden" novalidate>
+              <div class="sm:col-span-2"><label class="label" for="u-id">Unit</label><select id="u-id" class="field"></select></div>
+              <div><label class="label" for="u-hm">Jam Operasi Terbaru (HM)</label><input id="u-hm" class="field" type="number" step="0.1" min="0" required></div>
+              <div><label class="label" for="u-status">Kondisi</label>
+                <select id="u-status" class="field"><option>Siap Operasi</option><option>Perawatan Berkala</option><option>Rusak / Perbaikan</option></select></div>
+              <div class="sm:col-span-2"><p class="text-xs text-slate-500">Catatan: mengubah status dari Perawatan Berkala → Siap Operasi otomatis menjadwalkan servis berikutnya (+250 HM).</p>
+                <p class="form-error" id="err-unit" role="alert"></p>
+                <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-wrench"></i> Perbarui Unit</button></div>
+            </form>
+            <form id="form-tank" class="grid gap-4 sm:grid-cols-2 hidden" novalidate>
+              <div class="sm:col-span-2"><label class="label" for="k-id">Tangki</label><select id="k-id" class="field"></select></div>
+              <div><label class="label" for="k-level">Level Minyak (cm)</label><input id="k-level" class="field" type="number" step="1" min="0" required></div>
+              <div><label class="label" for="k-temp">Suhu Tangki (°C)</label><input id="k-temp" class="field" type="number" step="0.1" min="20" max="90" required></div>
+              <div class="sm:col-span-2"><p class="form-error" id="err-tank" role="alert"></p>
+                <button class="btn btn-primary w-full" type="submit"><i class="fa-solid fa-oil-can"></i> Simpan Telemetri</button></div>
+            </form>
+          </div>
+
+          <div class="px-5 pb-5 flex flex-wrap gap-2 justify-between items-center border-t border-slate-100 pt-4 no-print">
+            <span class="text-xs text-slate-500">Mode data: <b id="portal-mode">–</b></span>
+            <button id="reset-btn" class="btn btn-ghost btn-sm" type="button"><i class="fa-solid fa-rotate-left"></i> Reset Data Simulasi</button>
+          </div>
+        </div>
+      </section>
+
+      <footer class="text-center text-xs text-slate-400 py-4">Kencana Agri-Ops 360 • Prototipe portofolio • Data ilustratif</footer>
+    </main>
+  </div>
+
+  <div id="toast-root" aria-live="polite"></div>
+
+  <script src="js/firebase-config.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
