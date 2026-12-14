@@ -14,10 +14,10 @@
   <script>
     if (window.tailwind) tailwind.config = { theme: { extend: { colors: { palm: '#1B4332', harvest: '#D97706' } } } };
   </script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script>window.Chart || document.write('<script src="vendor/chart.umd.min.js"><\/script>');</script>
-  <link rel="stylesheet" href="css/tailwind.css">
-  <link rel="stylesheet" href="css/style.css">
+  <script src="chart.umd.min.js"></script>
+  <script>window.Chart || document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>');</script>
+  <link rel="stylesheet" href="tailwind.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body class="min-h-screen">
 
@@ -288,7 +288,7 @@
 
   <div id="toast-root" aria-live="polite"></div>
 
-  <script src="js/firebase-config.js"></script>
-  <script src="js/app.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>

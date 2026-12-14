@@ -16,9 +16,9 @@ Static frontend (GitHub Pages) + real-time multi-user sync via **Firebase Realti
 ## 2. Architecture
 ```
 index.html            Tailwind (CDN) UI, 4 views, Chart.js, FontAwesome
-css/style.css         Theme, pulse animations, tables, print styles
-js/firebase-config.js Data layer: Firebase (modular SDK v10, CDN) OR local fallback; seed data
-js/app.js             State, onValue-style listeners, KPIs, charts, forms, IoT simulator
+style.css            Theme, pulse animations, tables, print styles
+firebase-config.js Data layer: Firebase (modular SDK v10, CDN) OR local fallback; seed data
+app.js                State, onValue-style listeners, KPIs, charts, forms, IoT simulator
 ```
 - `AgriDB` exposes `subscribe / push / set / update / remove / reset`; the app never touches Firebase directly, so both backends behave identically.
 - On first run with Firebase, the empty database is seeded automatically.
@@ -26,7 +26,7 @@ js/app.js             State, onValue-style listeners, KPIs, charts, forms, IoT s
 - All user text is HTML-escaped; all inputs are range-validated (e.g. stock-out cannot exceed stock, HM cannot go backwards).
 
 ## 3. Deploy on GitHub Pages (3 steps)
-1. Create a GitHub repository and push these files (`index.html`, `css/`, `js/`, `README.md`).
+1. Create a GitHub repository and push these files (semua file di root: `index.html`, `app.js`, `firebase-config.js`, `style.css`, `tailwind.css`, `chart.umd.min.js`, `README.md`).
 2. Repo → **Settings → Pages** → Source: *Deploy from a branch* → `main` / `(root)` → Save.
 3. Open `https://<username>.github.io/<repo>/` (ready in ~1 minute).
 
@@ -36,7 +36,7 @@ Locally: just double-click `index.html` (no build step needed).
 1. [console.firebase.google.com](https://console.firebase.google.com) → **Add project** (Spark/free plan).
 2. **Build → Realtime Database → Create Database** (choose Singapore `asia-southeast1`). Start in *test mode*.
 3. **Project settings → Your apps → Web (`</>`)** → copy the `firebaseConfig`.
-4. Paste `apiKey`, `databaseURL`, `projectId`, etc. into `FIREBASE_CONFIG` in `js/firebase-config.js`, commit & push.
+4. Paste `apiKey`, `databaseURL`, `projectId`, etc. into `FIREBASE_CONFIG` in `firebase-config.js`, commit & push.
 5. The badge turns to `● LIVE SYNC: FIREBASE`. Open on two devices and submit a form to see it sync.
 
 > ⚠️ **Security:** test mode rules are open to anyone. For a public portfolio demo that is acceptable short-term; afterwards restrict it, e.g. enable Firebase Authentication, and set rules such as `".read": true, ".write": "auth != null"`. Also consider Firebase App Check and API-key restrictions to your GitHub Pages domain.
